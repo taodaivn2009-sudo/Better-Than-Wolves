@@ -28,6 +28,7 @@ public final class ResourcePackStatusListener implements Listener {
             case FAILED_DOWNLOAD, FAILED_RELOAD -> VerificationState.FAILED_DOWNLOAD;
             case INVALID_URL -> VerificationState.INVALID_URL;
             case DISCARDED -> VerificationState.DISCARDED;
+            default -> VerificationState.FAILED_DOWNLOAD;
         };
 
         plugin.getResourcePackManager().updateState(player.getUniqueId(), mapped);

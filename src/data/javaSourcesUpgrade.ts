@@ -39,14 +39,14 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Record build start time
         id: timer
         run: echo "start_ts=$(date +%s)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java 21 (Paper 26.3 Requirement)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -69,12 +69,15 @@ jobs:
 
       - name: Compile & Run Unit Tests
         id: test
-        run: gradle clean test --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle clean test --no-daemon --stacktrace 2>&1 | tee gradle-build.log
 
       - name: Build Shaded Plugin JARs
         id: build_jar
         run: |
-          gradle shadowJar --no-daemon --stacktrace
+          set -o pipefail
+          gradle shadowJar --no-daemon --stacktrace 2>&1 | tee -a gradle-build.log
           VERSION=$(gradle -q printVersion --no-daemon | tail -n 1 | tr -d '\\r')
           mkdir -p dist-artifacts
           cp "build/libs/BetterThanWolves-\${VERSION}.jar" "dist-artifacts/BetterThanWolves-\${VERSION}.jar"
@@ -127,6 +130,13 @@ jobs:
             printf '| **Unit Tests** | \`%s\` |\\n' "$TEST_OUTCOME"
             printf '| **Build Duration** | \`%ss\` |\\n' "$ELAPSED"
             printf '| **Artifacts** | \`BetterThanWolves.jar\`, \`BetterThanWolves-%s.jar\` |\\n' "$PLUGIN_VER"
+            if [ "$STATUS" != "success" ] && [ -f gradle-build.log ]; then
+              printf '\\n### Build Failure Details\\n\\n\`\`\`text\\n'
+              grep -n -E "error:|FAILURE:|FAILED|Exception|AssertionFailedError|Could not|Execution failed" gradle-build.log | head -n 60 || true
+              printf '\\n--- Last 35 lines ---\\n'
+              tail -n 35 gradle-build.log
+              printf '\`\`\`\\n'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 `,
   },
@@ -154,10 +164,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -169,13 +179,22 @@ jobs:
           validate-wrappers: false
 
       - name: Run Full Test Suite
-        run: gradle test --no-daemon --info --stacktrace
+        run: |
+          set -o pipefail
+          gradle test --no-daemon --stacktrace 2>&1 | tee gradle-test.log
 
       - name: Publish Test Failure Summary
         if: failure()
         run: |
-          echo "## Test Suite Failed — Inspect JUnit XML Output Below" >> "$GITHUB_STEP_SUMMARY"
-          grep -rn "FAILURE\\|AssertionFailedError" build/test-results/test/ || true
+          {
+            printf '## Test Suite Failed — Exact Error Log\\n\\n\`\`\`text\\n'
+            if [ -f gradle-test.log ]; then
+              grep -n -E "error:|FAILURE:|FAILED|Exception|AssertionFailedError|Could not|Execution failed" gradle-test.log | head -n 60 || true
+              printf '\\n--- Last 40 lines of gradle-test.log ---\\n'
+              tail -n 40 gradle-test.log
+            fi
+            printf '\`\`\`\\n'
+          } >> "$GITHUB_STEP_SUMMARY"
 `,
   },
   {
@@ -203,7 +222,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Validate Tag Format
         id: tag_info
@@ -214,7 +233,7 @@ jobs:
           echo "version=\${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -1026,6 +1045,7 @@ public final class ResourcePackStatusListener implements Listener {
             case FAILED_DOWNLOAD, FAILED_RELOAD -> VerificationState.FAILED_DOWNLOAD;
             case INVALID_URL -> VerificationState.INVALID_URL;
             case DISCARDED -> VerificationState.DISCARDED;
+            default -> VerificationState.FAILED_DOWNLOAD;
         };
 
         plugin.getResourcePackManager().updateState(player.getUniqueId(), mapped);
