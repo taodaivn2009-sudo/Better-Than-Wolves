@@ -1,0 +1,36 @@
+name: Automated Test Suite
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    name: JUnit 5 Verification (Power, Progression, Resource Pack & Lobby)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle 8.12 Cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+
+      - name: Run Full Test Suite
+        run: gradle test --info --stacktrace
+
+      - name: Publish Test Failure Summary
+        if: failure()
+        run: |
+          echo "## Test Suite Failed — Inspect JUnit XML Output Below" >> "$GITHUB_STEP_SUMMARY"
+          grep -rn "FAILURE\|AssertionFailedError" build/test-results/test/ || true

@@ -1,0 +1,65 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.btw.wind_mill.spin": {
+      "loop": true,
+      "animation_length": 4.0,
+      "bones": {
+        "sail_hub": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "4.0": [0, 0, 360]
+          }
+        }
+      }
+    },
+    "animation.btw.water_wheel.spin": {
+      "loop": true,
+      "animation_length": 3.0,
+      "bones": {
+        "paddle_wheel": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "3.0": [360, 0, 0]
+          }
+        }
+      }
+    },
+    "animation.btw.gearbox.mesh": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {
+        "drive_gear": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "2.0": [0, 360, 0]
+          }
+        }
+      }
+    },
+    "animation.btw.mill_stone.grind": {
+      "loop": true,
+      "animation_length": 1.6,
+      "bones": {
+        "upper_stone": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "1.6": [0, -360, 0]
+          }
+        }
+      }
+    },
+    "animation.btw.mechanical_saw.cut": {
+      "loop": true,
+      "animation_length": 0.4,
+      "bones": {
+        "saw_blade": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.4": [360, 0, 0]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+# BetterThanWolves: Paper Edition 26.3 — Resource Lobby Configuration
+# Hot-reload via /btw lobby reload
+
+enabled: true
+
+lobby:
+  world: "btw_resource_lobby"
+  x: 0.5
+  y: 80.0
+  z: 0.5
+  yaw: 0.0
+  pitch: 0.0
+  max-radius: 18.0
+
+destination:
+  world: "world"
+  fallback-to-spawn: true
+
+resource-pack:
+  required: true
+  auto-send: true
+  retry-limit: 3
+  timeout-seconds: 180
+
+confirmation:
+  require-button: true
+  require-successful-download: true
+  allow-skip: false
+  kick-on-repeated-decline: false
+
+security:
+  block-movement: true
+  block-interaction: true
+  block-damage: true
+  block-commands: true
+  block-teleport: true
+
+messages:
+  loading: "&6Đang tải BetterThanWolves Resource Pack..."
+  success: "&aTài nguyên đã sẵn sàng! Hãy nhấn XÁC NHẬN VÀO GAME."
+  failed: "&cKhông thể tải Resource Pack. Vui lòng thử tải lại hoặc thoát server."
+  declined: "&cBạn đã từ chối Resource Pack bắt buộc. Hãy bấm THỬ TẢI LẠI."
+  retry: "&eĐang thử tải lại..."
+  waiting: "&7Vui lòng chờ trong sảnh."

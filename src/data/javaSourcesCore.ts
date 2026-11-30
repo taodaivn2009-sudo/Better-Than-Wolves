@@ -12,7 +12,7 @@ export const CORE_SOURCE_FILES: PluginSourceFile[] = [
     },
     content: `plugins {
     java
-    id("com.gradleup.shadow") version "9.0.0-beta4"
+    id("com.gradleup.shadow") version "8.3.6"
 }
 
 group = "com.betterthanwolves"
@@ -37,6 +37,7 @@ dependencies {
     implementation("org.xerial:sqlite-jdbc:3.47.1.0")
     implementation("org.mariadb.jdbc:mariadb-java-client:3.5.1")
 
+    testImplementation("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -53,7 +54,7 @@ tasks {
             "gitCommit" to (System.getenv("GITHUB_SHA")?.take(8) ?: "local-dev")
         )
         inputs.properties(props)
-        filesMatching("build-info.properties") {
+        filesMatching(listOf("build-info.properties", "plugin.yml")) {
             expand(props)
         }
     }
@@ -93,30 +94,30 @@ tasks {
 `,
   },
   {
-    path: 'src/main/resources/paper-plugin.yml',
+    path: 'src/main/resources/plugin.yml',
     phase: 1,
     module: 'resources',
     language: 'yaml',
     summary: {
-      vi: 'Tệp khai báo Paper Plugin, phân quyền và tích hợp mềm Geyser/Floodgate',
-      en: 'Paper plugin manifest with permissions and soft Geyser/Floodgate dependencies',
+      vi: 'Tệp khai báo Paper Plugin (plugin.yml), lệnh /btw, phân quyền và softdepend Geyser/Floodgate',
+      en: 'Paper plugin descriptor (plugin.yml) with /btw command, permissions, and Geyser/Floodgate softdepend',
     },
     content: `name: BetterThanWolves
-version: '1.0.0'
+version: '\${version}'
 main: com.betterthanwolves.BetterThanWolves
-description: Better Than Wolves Paper Edition 26.3 - Mechanical Power, Multi-Stage Crafting & Progression
+description: Better Than Wolves Paper Edition 26.3 - Mechanical Power, Multi-Stage Crafting, Resource Lobby & Progression
 api-version: '1.21'
 authors:
   - BetterThanWolves Engineering Team
+softdepend:
+  - Geyser-Spigot
+  - floodgate
 
-dependencies:
-  server:
-    Geyser-Spigot:
-      load: BEFORE
-      required: false
-    floodgate:
-      load: BEFORE
-      required: false
+commands:
+  btw:
+    description: Lenh chinh BetterThanWolves (/btw menu|guide|age|machines|recipes|quests|stats|lobby|resourcepack|admin)
+    usage: /btw <menu|guide|age|machines|recipes|quests|stats|lobby|resourcepack|admin>
+    permission: btw.use
 
 permissions:
   btw.use:

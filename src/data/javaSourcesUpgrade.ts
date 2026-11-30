@@ -19,10 +19,12 @@ on:
   push:
     branches:
       - main
+      - master
       - develop
   pull_request:
     branches:
       - main
+      - master
       - develop
   workflow_dispatch:
 
@@ -49,17 +51,15 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle with Dependency Caching
+      - name: Setup Gradle 8.12 with Dependency Caching
         uses: gradle/actions/setup-gradle@v4
         with:
+          gradle-version: '8.12'
           cache-read-only: false
-
-      - name: Ensure Gradle Wrapper is executable
-        run: chmod +x ./gradlew
 
       - name: Validate Plugin Descriptor & Resource Pack JSON
         run: |
-          test -f src/main/resources/paper-plugin.yml
+          test -f src/main/resources/plugin.yml
           test -f src/main/resources/resource-lobby.yml
           test -f resourcepack/java/pack.mcmeta
           test -f resourcepack/bedrock/manifest.json
@@ -68,22 +68,22 @@ jobs:
 
       - name: Compile & Run Unit Tests
         id: test
-        run: ./gradlew clean test --stacktrace
+        run: gradle clean test --stacktrace
 
       - name: Build Shaded Plugin JARs
         id: build_jar
         run: |
-          ./gradlew shadowJar --stacktrace
-          VERSION=$(./gradlew -q printVersion)
+          gradle shadowJar --stacktrace
+          VERSION=$(gradle -q printVersion)
           mkdir -p dist-artifacts
           cp "build/libs/BetterThanWolves-\${VERSION}.jar" "dist-artifacts/BetterThanWolves-\${VERSION}.jar"
           cp "build/libs/BetterThanWolves-\${VERSION}.jar" "dist-artifacts/BetterThanWolves.jar"
           echo "plugin_version=\${VERSION}" >> "$GITHUB_OUTPUT"
           ls -lh dist-artifacts/
 
-      - name: Verify JAR Structure (paper-plugin.yml & Main Class)
+      - name: Verify JAR Structure (plugin.yml & Core Classes)
         run: |
-          jar tf dist-artifacts/BetterThanWolves.jar | grep -q "paper-plugin.yml"
+          jar tf dist-artifacts/BetterThanWolves.jar | grep -q "plugin.yml"
           jar tf dist-artifacts/BetterThanWolves.jar | grep -q "com/betterthanwolves/BetterThanWolves.class"
           jar tf dist-artifacts/BetterThanWolves.jar | grep -q "com/betterthanwolves/lobby/ResourceLobbyManager.class"
           jar tf dist-artifacts/BetterThanWolves.jar | grep -q "com/betterthanwolves/resourcepack/ResourcePackManager.class"
@@ -110,20 +110,22 @@ jobs:
         if: always()
         run: |
           END_TS=$(date +%s)
-          ELAPSED=$((END_TS - \${{ steps.timer.outputs.start_ts }}))
+          START_TS="\${{ steps.timer.outputs.start_ts || 0 }}"
+          ELAPSED=$((END_TS - START_TS))
           STATUS="\${{ job.status }}"
+          PLUGIN_VER="\${{ steps.build_jar.outputs.plugin_version || '1.0.0' }}"
+          TEST_OUTCOME="\${{ steps.test.outcome }}"
           {
-            echo "## BetterThanWolves Build Report"
-            echo ""
-            echo "| Field | Value |"
-            echo "| :--- | :--- |"
-            echo "| **Build Status** | \`\${STATUS}\` |"
-            echo "| **Java Version** | \`21 (Eclipse Temurin)\` |"
-            echo "| **Paper API Target** | \`Paper 26.3 (1.21.4-R0.1-SNAPSHOT)\` |"
-            echo "| **Plugin Version** | \`\${{ steps.build_jar.outputs.plugin_version || 'unknown' }}\` |"
-            echo "| **Unit Tests** | \`\${{ steps.test.outcome }}\` |"
-            echo "| **Build Duration** | \`\${ELAPSED}s\` |"
-            echo "| **Artifacts** | \`BetterThanWolves.jar\`, \`BetterThanWolves-\${{ steps.build_jar.outputs.plugin_version || '1.0.0' }}.jar\` |"
+            printf '## BetterThanWolves Build Report\\n\\n'
+            printf '| Field | Value |\\n'
+            printf '| :--- | :--- |\\n'
+            printf '| **Build Status** | \`%s\` |\\n' "$STATUS"
+            printf '| **Java Version** | \`21 (Eclipse Temurin)\` |\\n'
+            printf '| **Paper API Target** | \`Paper 26.3 (1.21.4-R0.1-SNAPSHOT)\` |\\n'
+            printf '| **Plugin Version** | \`%s\` |\\n' "$PLUGIN_VER"
+            printf '| **Unit Tests** | \`%s\` |\\n' "$TEST_OUTCOME"
+            printf '| **Build Duration** | \`%ss\` |\\n' "$ELAPSED"
+            printf '| **Artifacts** | \`BetterThanWolves.jar\`, \`BetterThanWolves-%s.jar\` |\\n' "$PLUGIN_VER"
           } >> "$GITHUB_STEP_SUMMARY"
 `,
   },
@@ -140,9 +142,9 @@ jobs:
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, master, develop ]
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, master, develop ]
   workflow_dispatch:
 
 jobs:
@@ -159,13 +161,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle Cache
+      - name: Setup Gradle 8.12 Cache
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
 
       - name: Run Full Test Suite
-        run: |
-          chmod +x ./gradlew
-          ./gradlew test --info --stacktrace
+        run: gradle test --info --stacktrace
 
       - name: Publish Test Failure Summary
         if: failure()
@@ -215,17 +217,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle Cache
+      - name: Setup Gradle 8.12 Cache
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
 
       - name: Run All Tests (Release Gate — Fails Release if Any Test Fails)
-        run: |
-          chmod +x ./gradlew
-          ./gradlew clean test --stacktrace
+        run: gradle clean test --stacktrace
 
       - name: Build Production JARs
         run: |
-          ./gradlew shadowJar -PpluginVersion="\${{ steps.tag_info.outputs.version }}" --stacktrace
+          gradle shadowJar -PpluginVersion="\${{ steps.tag_info.outputs.version }}" --stacktrace
           mkdir -p release-assets
           cp "build/libs/BetterThanWolves-\${{ steps.tag_info.outputs.version }}.jar" "release-assets/BetterThanWolves-\${{ steps.tag_info.outputs.version }}.jar"
           cp "build/libs/BetterThanWolves-\${{ steps.tag_info.outputs.version }}.jar" "release-assets/BetterThanWolves.jar"
@@ -242,7 +244,7 @@ jobs:
 
       - name: Generate Release Notes
         run: |
-          cat <<EOF > release-notes.md
+          cat <<'EOF' > release-notes.md
           # BetterThanWolves \${{ steps.tag_info.outputs.tag }} (Paper 26.3 Edition)
 
           ## Supported Platform

@@ -1,0 +1,17 @@
+{
+  "resource_pack_name": "betterthanwolves_bedrock",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "btw_hemp_stalk": { "textures": "textures/items/hemp_stalk" },
+    "btw_hemp_fiber": { "textures": "textures/items/hemp_fiber" },
+    "btw_hemp_rope": { "textures": "textures/items/hemp_rope" },
+    "btw_windmill_sail": { "textures": "textures/items/windmill_sail" },
+    "btw_wood_gear": { "textures": "textures/items/wood_gear" },
+    "btw_ui_age": { "textures": "textures/ui/icon_age" },
+    "btw_ui_tech": { "textures": "textures/ui/icon_technology" },
+    "btw_ui_machine": { "textures": "textures/ui/icon_machine" },
+    "btw_ui_recipe": { "textures": "textures/ui/icon_recipe" },
+    "btw_ui_quest": { "textures": "textures/ui/icon_quest" },
+    "btw_ui_power": { "textures": "textures/ui/icon_mechanical_power" }
+  }
+}

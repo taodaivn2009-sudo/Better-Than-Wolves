@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "BetterThanWolves Bedrock Pack",
+    "description": "Custom mechanical models, animations, Hemp textures & touch UI icons for BetterThanWolves Paper 26.3",
+    "uuid": "8c1f4a10-5b2e-4f92-9c71-220194881001",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "8c1f4a10-5b2e-4f92-9c71-220194881002",
+      "version": [1, 0, 0]
+    }
+  ]
+}

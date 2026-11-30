@@ -1,0 +1,44 @@
+name: BetterThanWolves
+version: '${version}'
+main: com.betterthanwolves.BetterThanWolves
+description: Better Than Wolves Paper Edition 26.3 - Mechanical Power, Multi-Stage Crafting, Resource Lobby & Progression
+api-version: '1.21'
+authors:
+  - BetterThanWolves Engineering Team
+softdepend:
+  - Geyser-Spigot
+  - floodgate
+
+commands:
+  btw:
+    description: Lenh chinh BetterThanWolves (/btw menu|guide|age|machines|recipes|quests|stats|lobby|resourcepack|admin)
+    usage: /btw <menu|guide|age|machines|recipes|quests|stats|lobby|resourcepack|admin>
+    permission: btw.use
+
+permissions:
+  btw.use:
+    description: Cho phep su dung lenh va giao dien nguoi choi BetterThanWolves
+    default: true
+  btw.admin:
+    description: Toan quyen quan tri BetterThanWolves (/btw admin)
+    default: op
+    children:
+      btw.admin.give: true
+      btw.admin.unlock: true
+      btw.admin.reset: true
+      btw.admin.reload: true
+      btw.admin.machine: true
+      btw.admin.debug: true
+      btw.admin.backup: true
+      btw.lobby.admin: true
+      btw.lobby.bypass: true
+      btw.resourcepack.admin: true
+  btw.lobby.admin:
+    description: Quan tri Resource Lobby (/btw lobby setspawn/setdestination/reload/status)
+    default: op
+  btw.lobby.bypass:
+    description: Cho phep admin bypass sanh tai tai nguyen (co ghi log kiem toan)
+    default: op
+  btw.resourcepack.admin:
+    description: Quan tri Resource Pack (/btw resourcepack reload/status/resend/version)
+    default: op

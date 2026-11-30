@@ -1,0 +1,85 @@
+# BetterThanWolves: Paper Edition 26.3 — Configuration
+# All parameters can be hot-reloaded via /btw admin reload
+
+general:
+  language: "vi" # vi | en
+  plugin-id: "BetterThanWolves"
+
+database:
+  type: "sqlite" # sqlite | mysql
+  auto-save-seconds: 300
+  backup-interval-minutes: 60
+  mysql:
+    host: "127.0.0.1"
+    port: 3306
+    database: "betterthanwolves"
+    username: "btw_user"
+    password: "CHANGE_ME"
+
+resource-pack:
+  enabled: true
+  version: "1.0.0"
+  java:
+    url: "https://github.com/betterthanwolves-paper/BetterThanWolves/releases/download/v1.0.0/BetterThanWolves-Java-RP-1.0.0.zip"
+    sha1: "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3"
+    required: true
+  bedrock:
+    enabled: true
+    use-geyser-pack: true
+    required: true
+  retry:
+    enabled: true
+    max-attempts: 3
+
+survival:
+  # Mandatory Non-Hardcore Survival Rules
+  keep-inventory: false
+  preserve-progression-on-death: true
+  hardcore-death-ban: false
+  wipe-quests-on-death: false
+
+mechanical:
+  max-axle-distance: 12
+  prevent-infinite-loops: true
+  wind-mill:
+    max-power: 160
+    max-sails: 8
+  water-wheel:
+    max-power: 120
+  hand-crank:
+    power: 25
+
+crafting:
+  speed-multiplier: 1.00
+  block-vanilla-bypass: true
+
+farming:
+  growth-multiplier: 1.00
+  weed-spawn-rate: 0.08
+
+animals:
+  hunger-rate: 1.00
+  breeding-multiplier: 1.00
+  prevent-starvation-death: true
+
+food:
+  spoilage-enabled: true
+  poisoning-chance: 0.12
+
+bedrock:
+  enabled: true
+  resource-pack-fallback: true
+  single-tap-confirm-gui: true
+
+modules:
+  farming: true
+  animals: true
+  food: true
+  quests: true
+
+performance:
+  machine-tick-interval: 10
+  max-machines-per-chunk: 24
+  max-network-nodes: 128
+  async-database-io: true
+  debug-profiler: false

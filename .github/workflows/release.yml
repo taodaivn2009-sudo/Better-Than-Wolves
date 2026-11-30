@@ -1,0 +1,98 @@
+name: Automated GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-release:
+    name: Verify Tag, Test, Build & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Tag Format
+        id: tag_info
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle 8.12 Cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+
+      - name: Run All Tests (Release Gate — Fails Release if Any Test Fails)
+        run: gradle clean test --stacktrace
+
+      - name: Build Production JARs
+        run: |
+          gradle shadowJar -PpluginVersion="${{ steps.tag_info.outputs.version }}" --stacktrace
+          mkdir -p release-assets
+          cp "build/libs/BetterThanWolves-${{ steps.tag_info.outputs.version }}.jar" "release-assets/BetterThanWolves-${{ steps.tag_info.outputs.version }}.jar"
+          cp "build/libs/BetterThanWolves-${{ steps.tag_info.outputs.version }}.jar" "release-assets/BetterThanWolves.jar"
+
+      - name: Package Java & Bedrock Resource Packs with SHA-1
+        id: rp
+        run: |
+          chmod +x scripts/package-resourcepacks.sh
+          ./scripts/package-resourcepacks.sh "${{ steps.tag_info.outputs.version }}" release-assets
+          JAVA_SHA1=$(cat release-assets/java-pack.sha1)
+          BEDROCK_SHA1=$(cat release-assets/bedrock-pack.sha1)
+          echo "java_sha1=${JAVA_SHA1}" >> "$GITHUB_OUTPUT"
+          echo "bedrock_sha1=${BEDROCK_SHA1}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Release Notes
+        run: |
+          cat <<'EOF' > release-notes.md
+          # BetterThanWolves ${{ steps.tag_info.outputs.tag }} (Paper 26.3 Edition)
+
+          ## Supported Platform
+          - **Minecraft Server:** Paper 26.3 (Java 21+)
+          - **Crossplay:** Geyser-Spigot & Floodgate 2.2+ (Dedicated Bedrock Resource Pack attached)
+
+          ## Included Release Artifacts
+          - `BetterThanWolves.jar` & `BetterThanWolves-${{ steps.tag_info.outputs.version }}.jar`
+          - `BetterThanWolves-Java-RP-${{ steps.tag_info.outputs.version }}.zip` (SHA-1: `${{ steps.rp.outputs.java_sha1 }}`)
+          - `BetterThanWolves-Bedrock-RP-${{ steps.tag_info.outputs.version }}.mcpack` (SHA-1: `${{ steps.rp.outputs.bedrock_sha1 }}`)
+
+          ## Resource Pack Configuration Snippet (`config.yml`)
+          ```yaml
+          resource-pack:
+            enabled: true
+            version: "${{ steps.tag_info.outputs.version }}"
+            java:
+              url: "https://github.com/${{ github.repository }}/releases/download/${{ steps.tag_info.outputs.tag }}/BetterThanWolves-Java-RP-${{ steps.tag_info.outputs.version }}.zip"
+              sha1: "${{ steps.rp.outputs.java_sha1 }}"
+              required: true
+            bedrock:
+              enabled: true
+              use-geyser-pack: true
+              required: true
+          ```
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag_info.outputs.tag }}
+          name: BetterThanWolves ${{ steps.tag_info.outputs.tag }} (Paper 26.3)
+          body_path: release-notes.md
+          files: |
+            release-assets/BetterThanWolves.jar
+            release-assets/BetterThanWolves-*.jar
+            release-assets/BetterThanWolves-Java-RP-*.zip
+            release-assets/BetterThanWolves-Bedrock-RP-*.mcpack
