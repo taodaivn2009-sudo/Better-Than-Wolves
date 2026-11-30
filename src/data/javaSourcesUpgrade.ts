@@ -55,6 +55,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12'
+          validate-wrappers: false
           cache-read-only: false
 
       - name: Validate Plugin Descriptor & Resource Pack JSON
@@ -68,13 +69,13 @@ jobs:
 
       - name: Compile & Run Unit Tests
         id: test
-        run: gradle clean test --stacktrace
+        run: gradle clean test --no-daemon --stacktrace
 
       - name: Build Shaded Plugin JARs
         id: build_jar
         run: |
-          gradle shadowJar --stacktrace
-          VERSION=$(gradle -q printVersion)
+          gradle shadowJar --no-daemon --stacktrace
+          VERSION=$(gradle -q printVersion --no-daemon | tail -n 1 | tr -d '\\r')
           mkdir -p dist-artifacts
           cp "build/libs/BetterThanWolves-\${VERSION}.jar" "dist-artifacts/BetterThanWolves-\${VERSION}.jar"
           cp "build/libs/BetterThanWolves-\${VERSION}.jar" "dist-artifacts/BetterThanWolves.jar"
@@ -165,9 +166,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12'
+          validate-wrappers: false
 
       - name: Run Full Test Suite
-        run: gradle test --info --stacktrace
+        run: gradle test --no-daemon --info --stacktrace
 
       - name: Publish Test Failure Summary
         if: failure()
@@ -221,13 +223,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12'
+          validate-wrappers: false
 
       - name: Run All Tests (Release Gate — Fails Release if Any Test Fails)
-        run: gradle clean test --stacktrace
+        run: gradle clean test --no-daemon --stacktrace
 
       - name: Build Production JARs
         run: |
-          gradle shadowJar -PpluginVersion="\${{ steps.tag_info.outputs.version }}" --stacktrace
+          gradle shadowJar -PpluginVersion="\${{ steps.tag_info.outputs.version }}" --no-daemon --stacktrace
           mkdir -p release-assets
           cp "build/libs/BetterThanWolves-\${{ steps.tag_info.outputs.version }}.jar" "release-assets/BetterThanWolves-\${{ steps.tag_info.outputs.version }}.jar"
           cp "build/libs/BetterThanWolves-\${{ steps.tag_info.outputs.version }}.jar" "release-assets/BetterThanWolves.jar"

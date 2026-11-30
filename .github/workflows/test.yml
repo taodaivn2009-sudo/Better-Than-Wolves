@@ -25,9 +25,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12'
+          validate-wrappers: false
 
       - name: Run Full Test Suite
-        run: gradle test --info --stacktrace
+        run: gradle test --no-daemon --info --stacktrace
 
       - name: Publish Test Failure Summary
         if: failure()

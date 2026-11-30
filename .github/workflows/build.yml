@@ -40,6 +40,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12'
+          validate-wrappers: false
           cache-read-only: false
 
       - name: Validate Plugin Descriptor & Resource Pack JSON
@@ -53,13 +54,13 @@ jobs:
 
       - name: Compile & Run Unit Tests
         id: test
-        run: gradle clean test --stacktrace
+        run: gradle clean test --no-daemon --stacktrace
 
       - name: Build Shaded Plugin JARs
         id: build_jar
         run: |
-          gradle shadowJar --stacktrace
-          VERSION=$(gradle -q printVersion)
+          gradle shadowJar --no-daemon --stacktrace
+          VERSION=$(gradle -q printVersion --no-daemon | tail -n 1 | tr -d '\r')
           mkdir -p dist-artifacts
           cp "build/libs/BetterThanWolves-${VERSION}.jar" "dist-artifacts/BetterThanWolves-${VERSION}.jar"
           cp "build/libs/BetterThanWolves-${VERSION}.jar" "dist-artifacts/BetterThanWolves.jar"

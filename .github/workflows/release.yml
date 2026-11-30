@@ -34,13 +34,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12'
+          validate-wrappers: false
 
       - name: Run All Tests (Release Gate — Fails Release if Any Test Fails)
-        run: gradle clean test --stacktrace
+        run: gradle clean test --no-daemon --stacktrace
 
       - name: Build Production JARs
         run: |
-          gradle shadowJar -PpluginVersion="${{ steps.tag_info.outputs.version }}" --stacktrace
+          gradle shadowJar -PpluginVersion="${{ steps.tag_info.outputs.version }}" --no-daemon --stacktrace
           mkdir -p release-assets
           cp "build/libs/BetterThanWolves-${{ steps.tag_info.outputs.version }}.jar" "release-assets/BetterThanWolves-${{ steps.tag_info.outputs.version }}.jar"
           cp "build/libs/BetterThanWolves-${{ steps.tag_info.outputs.version }}.jar" "release-assets/BetterThanWolves.jar"
