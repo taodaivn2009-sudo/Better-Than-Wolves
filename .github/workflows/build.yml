@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -77,15 +77,70 @@ jobs:
           jar tf dist-artifacts/BetterThanWolves.jar | grep -q "com/betterthanwolves/lobby/ResourceLobbyManager.class"
           jar tf dist-artifacts/BetterThanWolves.jar | grep -q "com/betterthanwolves/resourcepack/ResourcePackManager.class"
 
-      - name: Upload Plugin JAR Artifacts
+      - name: Package Java & Bedrock Resource Packs
+        id: rp
+        run: |
+          chmod +x scripts/package-resourcepacks.sh
+          ./scripts/package-resourcepacks.sh "${{ steps.build_jar.outputs.plugin_version }}" dist-artifacts
+          JAVA_SHA1=$(cat dist-artifacts/java-pack.sha1)
+          BEDROCK_SHA1=$(cat dist-artifacts/bedrock-pack.sha1)
+          echo "java_sha1=${JAVA_SHA1}" >> "$GITHUB_OUTPUT"
+          echo "bedrock_sha1=${BEDROCK_SHA1}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Plugin JAR & Resource Pack Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: BetterThanWolves-Paper-26.3-${{ steps.build_jar.outputs.plugin_version }}
           path: |
             dist-artifacts/BetterThanWolves.jar
             dist-artifacts/BetterThanWolves-*.jar
+            dist-artifacts/BetterThanWolves-Java-RP-*.zip
+            dist-artifacts/BetterThanWolves-Bedrock-RP-*.mcpack
           retention-days: 30
           if-no-files-found: error
+
+      - name: Generate Latest Release Notes
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+        run: |
+          cat <<'EOF' > release-notes-latest.md
+          # BetterThanWolves v${{ steps.build_jar.outputs.plugin_version }} (Paper 26.3 — Latest Build)
+
+          Bản build mới nhất được biên dịch tự động từ commit `${{ github.sha }}`.
+
+          ## Các file đính kèm
+          - `BetterThanWolves.jar` & `BetterThanWolves-${{ steps.build_jar.outputs.plugin_version }}.jar` (Plugin Paper 26.3 / Java 21)
+          - `BetterThanWolves-Java-RP-${{ steps.build_jar.outputs.plugin_version }}.zip` (SHA-1: `${{ steps.rp.outputs.java_sha1 }}`)
+          - `BetterThanWolves-Bedrock-RP-${{ steps.build_jar.outputs.plugin_version }}.mcpack` (SHA-1: `${{ steps.rp.outputs.bedrock_sha1 }}`)
+
+          ## Cấu hình Resource Pack (`config.yml`)
+          ```yaml
+          resource-pack:
+            enabled: true
+            version: "${{ steps.build_jar.outputs.plugin_version }}"
+            java:
+              url: "https://github.com/${{ github.repository }}/releases/download/latest/BetterThanWolves-Java-RP-${{ steps.build_jar.outputs.plugin_version }}.zip"
+              sha1: "${{ steps.rp.outputs.java_sha1 }}"
+              required: true
+            bedrock:
+              enabled: true
+              use-geyser-pack: true
+              required: true
+          ```
+          EOF
+
+      - name: Publish Latest GitHub Release
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: BetterThanWolves v${{ steps.build_jar.outputs.plugin_version }} (Paper 26.3 Latest)
+          body_path: release-notes-latest.md
+          prerelease: false
+          files: |
+            dist-artifacts/BetterThanWolves.jar
+            dist-artifacts/BetterThanWolves-*.jar
+            dist-artifacts/BetterThanWolves-Java-RP-*.zip
+            dist-artifacts/BetterThanWolves-Bedrock-RP-*.mcpack
 
       - name: Upload Test Reports on Failure
         if: failure()
@@ -115,6 +170,7 @@ jobs:
             printf '| **Unit Tests** | `%s` |\n' "$TEST_OUTCOME"
             printf '| **Build Duration** | `%ss` |\n' "$ELAPSED"
             printf '| **Artifacts** | `BetterThanWolves.jar`, `BetterThanWolves-%s.jar` |\n' "$PLUGIN_VER"
+            printf '| **GitHub Release** | `latest` (tải trực tiếp tại tab Releases) |\n'
             if [ "$STATUS" != "success" ] && [ -f gradle-build.log ]; then
               printf '\n### Build Failure Details\n\n```text\n'
               grep -n -E "error:|FAILURE:|FAILED|Exception|AssertionFailedError|Could not|Execution failed" gradle-build.log | head -n 60 || true
