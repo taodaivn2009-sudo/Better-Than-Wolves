@@ -1,3 +1,5 @@
+import java.time.Instant
+
 plugins {
     java
     id("com.gradleup.shadow") version "8.3.6"
@@ -39,7 +41,7 @@ tasks {
         filteringCharset = "UTF-8"
         val props = mapOf(
             "version" to project.version.toString(),
-            "buildTimestamp" to java.time.Instant.now().toString(),
+            "buildTimestamp" to Instant.now().toString(),
             "gitCommit" to (System.getenv("GITHUB_SHA")?.take(8) ?: "local-dev")
         )
         inputs.properties(props)
